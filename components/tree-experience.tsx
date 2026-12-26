@@ -273,7 +273,7 @@ export default function TreeExperience() {
 
       <footer className="footer">
         <a href="https://t.me/dindo_dildo" target="_blank" rel="noopener noreferrer">
-          КФ DINDO в Telegram <ArrowUpRight size={14} aria-hidden="true" />
+          Кф DINDO в Tg <ArrowUpRight size={14} aria-hidden="true" />
         </a>
         <a href="https://t.me/dessssperate" target="_blank" rel="noopener noreferrer">
           Разработчик <span>@dessssperate</span> <ArrowUpRight size={14} aria-hidden="true" />
