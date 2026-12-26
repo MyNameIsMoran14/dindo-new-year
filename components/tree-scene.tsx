@@ -104,10 +104,9 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
   const guestGroup = new THREE.Group();
   tree.add(guestGroup);
 
-  function makeBall(point: Position, color: Finish, scale = 1) {
+  function makeBall(point: Position, color: Finish) {
     const group = new THREE.Group();
     group.position.set(point.x, point.y, point.z);
-    group.scale.setScalar(scale);
 
     const globe = new THREE.Mesh(sphere, finishes[color]);
     globe.position.y = -0.244;
@@ -118,13 +117,6 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
     group.add(globe, top, string);
     return { group, globe };
   }
-
-  const palette: Finish[] = ["red", "chrome", "red", "white", "black", "chrome"];
-  attachments.forEach((point, index) => {
-    if (index % 4 !== 1) return;
-    const fixed = makeBall(point, palette[(index * 5 + Math.floor(index / 4)) % palette.length], 0.62 + (index % 7) * 0.021);
-    tree.add(fixed.group);
-  });
 
   const pickables: THREE.Mesh[] = [];
   const byId = new Map<string, { group: THREE.Group; globe: THREE.Mesh }>();
