@@ -17,6 +17,8 @@ npm run dev
 
 ## Vercel
 
+Автодеплой из Git временно поставлен на паузу в "vercel.json". Перед публикацией включи его в конфигурации или запусти деплой вручную.
+
 1. Импортируй репозиторий `MyNameIsMoran14/dindo-new-year` в Vercel как проект Next.js.
 2. Подключи Postgres, например Neon из [Vercel Marketplace](https://vercel.com/docs/marketplace-storage). В настройках окружения проекта должна быть серверная переменная `DATABASE_URL` с адресом подключения к базе.
 3. Выполни [db/schema.sql](db/schema.sql) в SQL Editor базы. Если для Preview подключена отдельная база, примени схему и к ней.
