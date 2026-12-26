@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, Check, ChevronRight, CircleHelp, Crosshair,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, CircleHelp, Crosshair,
   Mouse, RotateCcw, Sparkles, X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -270,6 +270,15 @@ export default function TreeExperience() {
           </section>
         </aside>
       </main>
+
+      <footer className="footer">
+        <a href="https://t.me/dindo_dildo" target="_blank" rel="noopener noreferrer">
+          КФ DINDO в Telegram <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+        <a href="https://t.me/dessssperate" target="_blank" rel="noopener noreferrer">
+          Разработчик <span>@dessssperate</span> <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      </footer>
 
       <dialog ref={dialog} className="wish-dialog" aria-labelledby="wish-author" onClose={() => setActive(null)}
         onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
