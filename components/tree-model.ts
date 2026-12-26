@@ -12,13 +12,14 @@ function seededRandom(seed: number) {
 
 export function buildFir() {
   const rand = seededRandom(2026);
+  const fillRandom = seededRandom(157);
   const positions: number[] = [];
   const colors: number[] = [];
   const attachments: THREE.Vector3[] = [];
   const bulbs: THREE.Vector3[] = [];
-  const deep = new THREE.Color("#103022");
-  const moss = new THREE.Color("#456b41");
-  const bright = new THREE.Color("#7a995a");
+  const deep = new THREE.Color("#0b291b");
+  const moss = new THREE.Color("#375c35");
+  const bright = new THREE.Color("#709352");
   const frost = new THREE.Color("#a8b7a0");
   const color = new THREE.Color();
   const axis = new THREE.Vector3();
@@ -28,7 +29,9 @@ export function buildFir() {
   const tip = new THREE.Vector3();
   const offset = new THREE.Vector3();
 
-  function needles(from: THREE.Vector3, to: THREE.Vector3, size: number, count: number, exposed: boolean) {
+  function needles(
+    from: THREE.Vector3, to: THREE.Vector3, size: number, count: number, exposed: boolean, random = rand,
+  ) {
     axis.subVectors(to, from).normalize();
     cross.set(-axis.z, 0, axis.x);
     if (cross.lengthSq() < 0.001) cross.set(1, 0, 0);
@@ -36,9 +39,9 @@ export function buildFir() {
     normal.crossVectors(axis, cross).normalize();
 
     for (let i = 0; i < count; i++) {
-      const along = (i + rand()) / count;
-      const angle = i * 2.39996 + rand() * 0.9;
-      const spread = size * (0.48 + rand() * 0.62) * (1 - 0.46 * along);
+      const along = (i + random()) / count;
+      const angle = i * 2.39996 + random() * 0.9;
+      const spread = size * (0.48 + random() * 0.62) * (1 - 0.46 * along);
       root.lerpVectors(from, to, along);
       tip.copy(root)
         .addScaledVector(axis, spread * 0.65)
@@ -52,7 +55,7 @@ export function buildFir() {
         tip.x, tip.y, tip.z,
       );
 
-      const light = rand();
+      const light = random();
       color.copy(deep).lerp(moss, 0.17 + along * 0.25 + light * 0.55);
       colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
       if (exposed && light > 0.975 && tip.y > root.y) color.lerp(frost, 0.63);
@@ -78,8 +81,8 @@ export function buildFir() {
         return point;
       }
 
-      needles(at(0.06), at(0.58), 0.23, 64, false);
-      needles(at(0.54), at(1.05), 0.22, 56, true);
+      needles(at(0.06), at(0.58), 0.28, 64, false);
+      needles(at(0.54), at(1.05), 0.235, 56, true);
       for (let twig = 0; twig < 10; twig++) {
         const t = 0.15 + twig * 0.083;
         const from = at(t);
@@ -88,6 +91,17 @@ export function buildFir() {
           .addScaledVector(dir, scale * (0.57 + rand() * 0.55));
         to.y += (rand() - 0.29) * 0.20;
         needles(from, to, 0.125 + Math.min(length, 1.8) * 0.044, 30, t > 0.4);
+      }
+
+      // Fill the gaps between tiers while keeping the main branch and ornament coordinates.
+      for (let twig = 0; twig < 10; twig++) {
+        const t = 0.08 + twig * 0.083;
+        const spread = length * (0.17 + fillRandom() * 0.12) * (1 - t * 0.6);
+        const from = at(t);
+        const to = from.clone().addScaledVector(dir, spread * 0.7)
+          .addScaledVector(side, spread * (twig % 2 ? 1 : -1));
+        to.y += (twig % 4 < 2 ? 1 : -1) * (0.1 + fillRandom() * 0.18);
+        needles(from, to, 0.16 + length * 0.03, 26, t > 0.5, fillRandom);
       }
 
       if (row < 12) {
@@ -103,6 +117,11 @@ export function buildFir() {
   }
 
   needles(new THREE.Vector3(0, 4.85, 0), new THREE.Vector3(0, 5.44, 0), 0.21, 100, true);
+  for (let shoot = 0; shoot < 7; shoot++) {
+    const angle = shoot * Math.PI * 2 / 7;
+    const top = new THREE.Vector3(Math.cos(angle) * 0.22, 5.27 + fillRandom() * 0.13, Math.sin(angle) * 0.22);
+    needles(new THREE.Vector3(0, 4.95, 0), top, 0.14, 30, true, fillRandom);
+  }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));

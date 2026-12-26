@@ -128,12 +128,15 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
 
   const pickables: THREE.Mesh[] = [];
   const byId = new Map<string, { group: THREE.Group; globe: THREE.Mesh }>();
-  let preview: THREE.Group | undefined;
+  const swinging = new Map<THREE.Group, number>();
+  let preview: ReturnType<typeof makeBall> | undefined;
   let desiredAngle = 0.28;
   let angle = desiredAngle;
+  let desiredPitch = 0;
   let pitch = 0;
   let aspect = 1;
   let frame = 0;
+  let lastFrame: number | undefined;
   let suggestion = 0;
   let width = 0;
   let height = 0;
@@ -141,21 +144,40 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
   const ray = new THREE.Raycaster();
   const cursor = new THREE.Vector2();
 
-  function render() {
+  function render(now: number) {
     frame = 0;
-    angle += (desiredAngle - angle) * (reduceMotion.matches ? 1 : 0.22);
+    const elapsed = Math.min((now - (lastFrame ?? now - 16)) / 1000, 0.05);
+    lastFrame = now;
+    angle = reduceMotion.matches ? desiredAngle : THREE.MathUtils.damp(angle, desiredAngle, 13, elapsed);
+    pitch = reduceMotion.matches ? desiredPitch : THREE.MathUtils.damp(pitch, desiredPitch, 13, elapsed);
     if (Math.abs(desiredAngle - angle) < 0.001) angle = desiredAngle;
+    if (Math.abs(desiredPitch - pitch) < 0.001) pitch = desiredPitch;
     tree.rotation.y = angle;
+
+    for (const [group, started] of swinging) {
+      const age = Math.max(0, now - started) / 1000;
+      if (age >= 1.65 || reduceMotion.matches) {
+        group.rotation.z = 0;
+        swinging.delete(group);
+      } else {
+        group.rotation.z = 0.36 * Math.sin(age * 11) * Math.exp(-age * 3);
+      }
+    }
 
     const distance = Math.max(11.25, 8.15 / aspect);
     camera.position.set(0, 3.55 + pitch, distance);
     camera.lookAt(0, 2.89, 0);
     renderer.render(scene, camera);
-    if (angle !== desiredAngle) invalidate();
+    if (angle !== desiredAngle || pitch !== desiredPitch || swinging.size) invalidate();
+    else lastFrame = undefined;
   }
 
   function invalidate() {
     if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  function sway(group: THREE.Group) {
+    if (!reduceMotion.matches) swinging.set(group, performance.now());
   }
 
   const resize = new ResizeObserver(() => {
@@ -187,6 +209,11 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
     const front = new THREE.Vector3(-Math.sin(angle), 0, Math.cos(angle));
     const radius = new THREE.Vector3(point.x, 0, point.z).normalize();
     point.addScaledVector(front, 0.16).addScaledVector(radius, 0.09);
+    const radiusAfterOffset = Math.hypot(point.x, point.z);
+    if (radiusAfterOffset > 2.44) {
+      point.x *= 2.44 / radiusAfterOffset;
+      point.z *= 2.44 / radiusAfterOffset;
+    }
     point.y = THREE.MathUtils.clamp(point.y, 0.3, 5.4);
     callbacks.current.onPick({ x: point.x, y: point.y, z: point.z });
   }
@@ -206,7 +233,7 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
     drag.x = event.clientX;
     drag.y = event.clientY;
     desiredAngle += dx * 0.009;
-    pitch = THREE.MathUtils.clamp(pitch + dy * 0.012, -1.6, 2.0);
+    desiredPitch = THREE.MathUtils.clamp(desiredPitch + dy * 0.012, -1.6, 2.0);
     invalidate();
   }
   function up(event: PointerEvent) {
@@ -231,6 +258,7 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
       for (const [id, ball] of byId) {
         if (currentIds.has(id)) continue;
         ball.group.removeFromParent();
+        swinging.delete(ball.group);
         byId.delete(id);
         pickables.splice(pickables.indexOf(ball.globe), 1);
       }
@@ -241,13 +269,30 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
           byId.set(ornament.id, ball);
           guestGroup.add(ball.group);
           pickables.push(ball.globe);
+          if (Date.now() - Date.parse(ornament.createdAt) < 9000) sway(ball.group);
         }
         ball.globe.userData.ornament = ornament;
       }
 
-      preview?.removeFromParent();
-      preview = draft ? makeBall(draft, draft.color).group : undefined;
-      if (preview) guestGroup.add(preview);
+      if (!draft && preview) {
+        swinging.delete(preview.group);
+        preview.group.removeFromParent();
+        preview = undefined;
+      }
+      if (draft) {
+        if (!preview) {
+          preview = makeBall(draft, draft.color);
+          guestGroup.add(preview.group);
+          sway(preview.group);
+        } else {
+          const point = preview.group.position;
+          if (draft.x !== point.x || draft.y !== point.y || draft.z !== point.z) {
+            point.set(draft.x, draft.y, draft.z);
+            sway(preview.group);
+          }
+          preview.globe.material = finishes[draft.color];
+        }
+      }
       const highlighted = draft ?? ornaments.find(({ id }) => id === selected);
       focus.visible = Boolean(highlighted);
       if (highlighted) focus.position.set(highlighted.x, highlighted.y - 0.24, highlighted.z);
@@ -257,7 +302,7 @@ function view(canvas: HTMLCanvasElement, callbacks: React.RefObject<Props>) {
       if (action.type === "turn") desiredAngle += action.direction * Math.PI / 5;
       if (action.type === "reset") {
         rotateTo(0.28);
-        pitch = 0;
+        desiredPitch = 0;
       }
       if (action.type === "focus") rotateTo(-Math.atan2(action.position.x, action.position.z));
       if (action.type === "suggest") {
