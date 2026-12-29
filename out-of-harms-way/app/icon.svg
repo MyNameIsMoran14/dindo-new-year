@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="stone" x1="0%" y1="0%" x2="75%" y2="100%">
+      <stop stop-color="#f4f3f5"/>
+      <stop offset=".55" stop-color="#bfc0c6"/>
+      <stop offset="1" stop-color="#77727d"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="7" fill="#101013"/>
+  <path d="M8 55V31h4l7-25 7 25h3v7l3-4 3 4v-7h3l7-25 7 25h4v24Z" fill="url(#stone)"/>
+  <path d="M16 45V33l3-4 3 4v12Zm26 0V33l3-4 3 4v12ZM26 55V47l6-8 6 8v8Z" fill="#161519"/>
+  <path d="M30 55v-7l2-3 2 3v7Z" fill="#e52b43"/>
+</svg>
