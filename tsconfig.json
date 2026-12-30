@@ -36,6 +36,6 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules", "out-of-harms-way"
+    "node_modules", "out-of-harms-way", "edelweiss-tree"
   ]
 }
